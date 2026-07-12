@@ -1,0 +1,1193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Symptom-to-Product Discovery — Prototype</title>
+<style>
+  :root{
+    --red:#E2001A;
+    --red-dark:#B40014;
+    --red-tint:#FDEDEF;
+    --ink:#1A1A1A;
+    --ink-soft:#5C5C5C;
+    --line:#E7E5E4;
+    --bg:#FFFFFF;
+    --panel:#FAFAF9;
+    --amber:#B8860B;
+    --amber-tint:#FFF8E6;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    color:var(--ink);
+    background:var(--bg);
+  }
+  header.topbar{
+    display:flex;align-items:center;gap:20px;
+    padding:14px 24px;border-bottom:1px solid var(--line);
+    position:sticky;top:0;background:#fff;z-index:20;
+  }
+  .logo{font-weight:800;font-size:20px;color:var(--red);letter-spacing:-0.5px;}
+  .logo span{color:var(--ink);font-weight:600;}
+  .searchwrap{flex:1;max-width:560px;position:relative;}
+  .searchbar{
+    display:flex;align-items:center;gap:8px;
+    border:1.5px solid var(--line);border-radius:999px;
+    padding:9px 16px;background:var(--panel);
+  }
+  .searchbar:focus-within{border-color:var(--red);background:#fff;}
+  .searchbar input{
+    border:none;outline:none;background:transparent;flex:1;font-size:14.5px;color:var(--ink);
+  }
+  .searchbar svg{flex-shrink:0;color:var(--ink-soft);}
+  .guided-badge{
+    flex-shrink:0;display:flex;align-items:center;justify-content:center;
+    width:22px;height:22px;border-radius:50%;background:var(--red-tint);color:var(--red);
+    font-size:13px;cursor:help;
+  }
+  .guided-toggle{
+    display:flex;align-items:center;gap:8px;flex-shrink:0;
+    border:1.5px solid var(--line);border-radius:999px;padding:6px 12px 6px 14px;
+    background:#fff;cursor:pointer;user-select:none;
+  }
+  .guided-toggle .gt-icon{font-size:13px;}
+  .guided-toggle .gt-label{font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap;}
+  .gt-switch{
+    width:32px;height:18px;border-radius:999px;background:var(--line);position:relative;transition:background .15s;flex-shrink:0;
+  }
+  .gt-switch.on{background:var(--red);}
+  .gt-knob{
+    position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;
+    box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .15s;
+  }
+  .gt-switch.on .gt-knob{left:16px;}
+  .pharmacist-link{
+    margin-left:auto;display:flex;align-items:center;gap:6px;
+    font-size:13px;font-weight:600;color:var(--red);white-space:nowrap;
+    text-decoration:none;border:1.5px solid var(--red-tint);background:var(--red-tint);
+    padding:8px 14px;border-radius:999px;cursor:pointer;
+  }
+  .pharmacist-link:hover{background:#FADCDF;}
+
+  .suggest-dropdown{
+    position:absolute;top:calc(100% + 6px);left:0;right:0;
+    background:#fff;border:1px solid var(--line);border-radius:12px;
+    box-shadow:0 12px 28px rgba(0,0,0,0.09);overflow:hidden;z-index:30;
+  }
+  .suggest-item{
+    display:flex;align-items:center;gap:10px;padding:11px 16px;font-size:14px;cursor:pointer;
+    border-bottom:1px solid var(--line);
+  }
+  .suggest-item:last-child{border-bottom:none;}
+  .suggest-item:hover{background:var(--panel);}
+  .suggest-item.need{background:var(--red-tint);}
+  .suggest-item.need:hover{background:#FADCDF;}
+  .suggest-item.active{background:var(--panel);}
+  .suggest-item.need.active{background:#FADCDF;}
+  .suggest-icon{width:18px;text-align:center;flex-shrink:0;color:var(--ink-soft);}
+  .suggest-item.need .suggest-icon{color:var(--red);}
+  .suggest-item .stxt strong{font-weight:600;}
+  .suggest-item .stag{
+    margin-left:auto;font-size:11px;font-weight:700;color:var(--red);
+    background:#fff;border:1px solid var(--red);padding:2px 8px;border-radius:999px;
+  }
+
+  main{max-width:980px;margin:0 auto;padding:22px 24px 100px;}
+
+  /* Landing */
+  .landing{text-align:center;padding:60px 10px 20px;}
+  .landing h1{font-size:26px;margin:0 0 8px;}
+  .landing p{color:var(--ink-soft);font-size:15px;margin:0 auto 26px;max-width:480px;}
+  .try-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;}
+  .try-chip{
+    border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:9px 16px;
+    font-size:13.5px;cursor:pointer;color:var(--ink);
+  }
+  .try-chip:hover{border-color:var(--red);color:var(--red);}
+
+  /* Query context header */
+  .query-context{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    margin-bottom:14px;
+  }
+  .query-context .qtext{font-size:14px;color:var(--ink-soft);}
+  .query-context .qtext b{color:var(--ink);}
+  .disclaimer-line{font-size:12px;color:var(--ink-soft);margin-bottom:14px;display:flex;align-items:center;gap:6px;}
+  .reset-btn{
+    font-size:13px;color:var(--ink-soft);background:none;border:none;cursor:pointer;
+    text-decoration:underline;
+  }
+
+  .serp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;}
+  .serp-card{
+    border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;
+  }
+  .serp-card .ph{height:70px;background:var(--panel);border-radius:8px;margin-bottom:10px;
+    display:flex;align-items:center;justify-content:center;color:#C9C6C4;font-size:11px;}
+  .serp-card .badges{display:flex;justify-content:center;gap:6px;margin-bottom:6px;}
+  .serp-card .name{font-size:13px;font-weight:600;margin-bottom:2px;}
+  .serp-card .active-ingredient{font-size:10.5px;color:var(--ink-soft);font-style:italic;margin-bottom:4px;}
+  .serp-card .price{font-size:12.5px;color:var(--ink-soft);}
+
+  /* "Often used together" recommendation — trust-first: explains the reasoning,
+     doesn't lead with a discount. Neutral colors on purpose; red is reserved for
+     brand/safety cues elsewhere, not commercial nudges. */
+  .bundle-block{
+    border:1px solid var(--line);border-radius:var(--radius);padding:14px 18px;margin-bottom:18px;
+    background:var(--panel);
+    display:flex;flex-direction:column;gap:10px;
+  }
+  .bundle-badge{
+    align-self:flex-start;background:#fff;color:var(--ink-soft);font-size:11px;font-weight:700;
+    letter-spacing:.3px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);
+  }
+  .bundle-title{font-size:15.5px;font-weight:700;}
+  .bundle-why{font-size:12.5px;color:var(--ink-soft);line-height:1.5;}
+  .bundle-items{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .bundle-item{
+    display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);
+    border-radius:10px;padding:8px 12px;
+  }
+  .bundle-item .ph{font-size:20px;}
+  .bundle-item .bname{font-size:13px;font-weight:600;}
+  .bundle-plus{font-size:18px;font-weight:800;color:var(--ink-soft);}
+  .bundle-footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;}
+  .bundle-price{font-size:13.5px;color:var(--ink-soft);}
+  .bundle-price b{color:var(--ink);}
+  .bundle-cta{
+    background:#fff;color:var(--ink);border:1.5px solid var(--line);border-radius:999px;padding:8px 16px;
+    font-size:13px;font-weight:600;cursor:pointer;
+  }
+  .bundle-cta:hover{border-color:var(--ink-soft);}
+
+  /* Clarify chip question */
+  .clarify-card{
+    border:1px solid var(--line);border-radius:var(--radius);padding:26px;background:var(--panel);
+    max-width:640px;margin:0 auto;
+  }
+  .clarify-card .qlabel{font-size:13px;color:var(--ink-soft);margin-bottom:6px;}
+  .clarify-card h2{font-size:19px;margin:0 0 18px;}
+  .chip-options{display:flex;flex-direction:column;gap:10px;}
+  .chip-opt{
+    text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:10px;
+    padding:13px 16px;font-size:14.5px;cursor:pointer;transition:border-color .12s;
+  }
+  .chip-opt:hover{border-color:var(--red);}
+  .chip-opt.skip{color:var(--ink-soft);border-style:dashed;font-size:13.5px;text-align:center;margin-top:4px;}
+
+  /* Pharmacist banners */
+  .soft-banner{
+    display:flex;gap:12px;align-items:flex-start;
+    background:var(--amber-tint);border:1px solid #EAD9A0;border-radius:12px;
+    padding:14px 16px;margin-bottom:26px;
+  }
+  .soft-banner .icon{font-size:18px;flex-shrink:0;}
+  .soft-banner .txt{font-size:13.5px;line-height:1.45;}
+  .soft-banner .txt b{display:block;font-size:14.5px;margin-bottom:2px;}
+  .soft-banner a.cta{color:var(--red-dark);font-weight:700;text-decoration:none;white-space:nowrap;}
+
+  /* Carousels */
+  .carousel-block{margin-bottom:20px;}
+  .carousel-head{margin-bottom:8px;border-left:4px solid var(--red);padding-left:10px;}
+  .carousel-head .ctitle{font-size:18px;font-weight:800;letter-spacing:-0.2px;}
+  .carousel-head .csort{font-size:12px;color:var(--ink-soft);margin-top:2px;}
+  .carousel-wrap{position:relative;}
+  .carousel-wrap::after{
+    content:'';position:absolute;top:0;right:0;bottom:6px;width:36px;
+    background:linear-gradient(to right, rgba(255,255,255,0), #fff);pointer-events:none;
+  }
+  .carousel-scroll{
+    display:flex;gap:11px;overflow-x:auto;padding-bottom:6px;scroll-behavior:smooth;
+  }
+  .pcard{
+    flex:0 0 156px;border:1.5px solid var(--line);border-radius:16px;padding:12px;
+    background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.05);transition:transform .15s,box-shadow .15s,border-color .15s;
+  }
+  .pcard:hover{transform:translateY(-3px);box-shadow:0 10px 20px rgba(0,0,0,.10);border-color:#F0C7CC;}
+  .pcard .ph{
+    height:80px;background:var(--panel);border-radius:10px;margin-bottom:10px;
+    display:flex;align-items:center;justify-content:center;font-size:28px;
+  }
+  .pcard .badges{display:flex;align-items:center;gap:6px;margin-bottom:7px;}
+  .badge-otc,.badge-rx,.badge-device{
+    font-size:9.5px;font-weight:800;padding:2px 7px;border-radius:6px;letter-spacing:.3px;text-transform:uppercase;
+  }
+  .badge-otc{background:#E6F4EA;color:#1E7A34;}
+  .badge-rx{background:var(--red-tint);color:var(--red-dark);}
+  .badge-device{background:var(--panel);color:var(--ink-soft);}
+  .badge-flag{font-size:12.5px;cursor:help;}
+  .tip-pop{position:fixed;background:#1A1A1A;color:#fff;font-size:12px;line-height:1.4;padding:8px 10px;border-radius:8px;max-width:220px;z-index:60;box-shadow:0 6px 16px rgba(0,0,0,.2);}
+  .pcard .active-ingredient{font-size:11px;color:var(--ink-soft);font-style:italic;margin-bottom:6px;}
+  .pcard .name{font-size:14px;font-weight:700;line-height:1.3;margin-bottom:2px;min-height:36px;}
+  .pcard .meta{font-size:11.5px;color:var(--ink-soft);margin-bottom:8px;}
+  .pcard .row{display:flex;align-items:center;justify-content:space-between;}
+  .pcard .price{font-size:15px;font-weight:800;color:var(--red-dark);}
+  .pcard .atc{
+    background:#fff;color:var(--red);border:1.5px solid var(--red-tint);border-radius:999px;
+    width:26px;height:26px;font-size:15px;cursor:pointer;line-height:1;
+    transition:background .15s,border-color .15s;
+  }
+  .pcard .atc:hover{background:var(--red-tint);border-color:var(--red);}
+  .info-pcard{
+    flex:0 0 200px;border:1px dashed var(--line);border-radius:12px;padding:14px;
+    background:var(--panel);font-size:12.5px;color:var(--ink-soft);line-height:1.5;
+  }
+  .info-pcard b{display:block;color:var(--ink);font-size:13.5px;margin-bottom:6px;}
+
+  /* Mandatory medicine-advertising disclosure (HWG, Germany) — a real compliance
+     requirement, not demo chrome, so it lives in the page content, not the footer hints. */
+  .legal-disclaimer{
+    font-size:11px;color:var(--ink-soft);border-top:1px solid var(--line);
+    padding-top:12px;margin-top:6px;line-height:1.5;
+  }
+  .legal-disclaimer b{color:var(--ink);}
+
+  /* Hard stop */
+  .hardstop{
+    max-width:600px;margin:20px auto 0;text-align:center;
+    border:1px solid #F4C4CA;background:var(--red-tint);border-radius:var(--radius);
+    padding:40px 30px;
+  }
+  .hardstop .icon{font-size:34px;margin-bottom:12px;}
+  .hardstop h2{font-size:20px;margin:0 0 10px;}
+  .hardstop p{font-size:14px;color:var(--ink-soft);line-height:1.55;margin:0 0 22px;}
+  .hardstop .actions{display:flex;flex-direction:column;gap:10px;align-items:center;}
+  .hardstop .call-btn{
+    background:var(--red);color:#fff;border:none;border-radius:999px;
+    padding:12px 26px;font-size:14.5px;font-weight:700;cursor:pointer;
+  }
+  .hardstop .find-link{font-size:13.5px;color:var(--red-dark);text-decoration:underline;cursor:pointer;background:none;border:none;}
+
+  /* On-page demo hint footer (scrolls with content, distinct from the fixed shortcuts bar) */
+  .page-footer{
+    max-width:920px;margin:0 auto;padding:16px 24px 40px;font-size:12px;color:var(--ink-soft);
+    border-top:1px dashed var(--line);line-height:1.5;
+  }
+  .page-footer b{color:var(--ink);}
+  .page-footer:empty{display:none;}
+  .footer-hint-title{margin-bottom:6px;font-size:12.5px;}
+  .footer-hint-list{margin:0;padding-left:18px;}
+  .footer-hint-list li{margin-bottom:5px;}
+
+  /* Demo shortcuts panel */
+  .demo-panel{
+    position:fixed;bottom:0;left:0;right:0;background:#1A1A1A;color:#fff;
+    padding:10px 20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;z-index:50;
+  }
+  .demo-panel .lbl{font-weight:700;opacity:.8;flex-shrink:0;}
+  .demo-btn{
+    background:#333;border:1px solid #4A4A4A;color:#fff;border-radius:999px;
+    padding:6px 12px;font-size:12px;cursor:pointer;white-space:nowrap;
+  }
+  .demo-btn:hover{background:#444;}
+  .demo-btn.hard{border-color:var(--red);color:#FF8B96;}
+  .demo-panel{flex-direction:column;align-items:flex-start;gap:6px;padding:10px 20px;}
+  .demo-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo">Redcare<span>Pharmacy</span></div>
+  <div class="searchwrap">
+    <div class="searchbar">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="searchInput" type="text" placeholder="Search medicines, symptoms, brands…" autocomplete="off">
+      <span class="guided-badge" data-tip="This search understands natural language. Describe how you feel — e.g. I can't sleep — and we'll guide you to the right solutions." title="This search understands natural language. Describe how you feel — e.g. &quot;I can't sleep&quot; — and we'll guide you to the right solutions.">✨</span>
+    </div>
+    <div id="suggestBox" class="suggest-dropdown" style="display:none;"></div>
+  </div>
+  <div class="guided-toggle" id="guidedToggle" title="Turn off to always get plain search results, even for conversational queries.">
+    <span class="gt-icon">✨</span>
+    <span class="gt-label" id="gtLabel">Guided Discovery: On</span>
+    <span class="gt-switch on" id="gtSwitch"><span class="gt-knob"></span></span>
+  </div>
+  <a class="pharmacist-link" onclick="alert('Prototype: this would open pharmacist chat / consultation booking.');">💬 Speak to a pharmacist</a>
+</header>
+
+<main id="main"></main>
+<div class="page-footer" id="pageFooter"></div>
+
+<div class="demo-panel">
+  <div class="demo-row">
+    <span class="lbl">Conversational (guided) →</span>
+    <button class="demo-btn" onclick="runDemo('c1')">C1: "I can't sleep at night anymore"</button>
+    <button class="demo-btn" onclick="runDemo('c2')">C2: "I keep waking up every night…" (auto-soft, +2 follow-ups)</button>
+    <button class="demo-btn" onclick="runDemo('c3')">C3: "My eyes are itchy and I can't stop sneezing"</button>
+    <button class="demo-btn" onclick="runDemo('c4')">C4: "My head hurts so bad I can't focus"</button>
+    <button class="demo-btn hard" onclick="runDemo('c5')">C5: "…worst headache of my life…" (auto-severe, confirm → HARD STOP)</button>
+  </div>
+  <div class="demo-row">
+    <span class="lbl">Keyword (never guided) →</span>
+    <button class="demo-btn" onclick="runDemo('k1')">K1: "headache tablets"</button>
+    <button class="demo-btn" onclick="runDemo('k2')">K2: "melatonin"</button>
+    <button class="demo-btn" onclick="runDemo('k3')">K3: "antihistamine nasal spray"</button>
+    <button class="demo-btn" onclick="runDemo('k4')">K4: "ibuprofen 400mg"</button>
+    <button class="demo-btn" onclick="runDemo('k5')">K5: "sleep"</button>
+  </div>
+</div>
+
+<script>
+/* ---------- Data: 3 symptom paths ---------- */
+const SYMPTOMS = {
+  sleep: {
+    label: "sleep trouble",
+    keywords: ["sleep","asleep","awake","insomnia"],
+    softFlagPhrases: ["keep waking up","every night","most nights","can't fall back asleep","cant fall back asleep","for weeks","for months"],
+    hardFlagPhrases: [],
+    question: "What best describes this?",
+    chips: [
+      { id:"occasional", text:"Occasional, a few nights", tier:"none" },
+      { id:"ongoing", text:"Most nights, ongoing", tier:"soft" },
+      { id:"linked", text:"Linked to stress, pain, or a condition", tier:"soft" },
+    ],
+    softBanner: "Ongoing sleep trouble is worth mentioning to a pharmacist — it can sometimes point to something else going on.",
+    bundle: {
+      title: "Often used together",
+      why: "Melatonin helps you fall asleep faster, while magnesium supports deeper, more restful sleep — useful if it's not just falling asleep that's hard, but staying asleep too.",
+      items: [
+        {icon:"💊", name:"Melatonin Gummies 5mg"},
+        {icon:"🌿", name:"Magnesium Glycinate 400mg"},
+      ],
+      bundlePrice: "€21.99",
+    },
+    carousels: [
+      { title:"Fast relief tonight", sort:"Sorted by: nearby stock & delivery speed today", items:[
+        {icon:"💊", name:"Melatonin Gummies 5mg", meta:"In stock · pickup today", price:"€8.99", type:"medicine", active:"Melatonin 5mg", rx:false},
+        {icon:"🌙", name:"Sleep Aid Tablets", meta:"Ships today by 8pm", price:"€6.49", type:"medicine", active:"Diphenhydramine 25mg", rx:false, flag:"May cause drowsiness — avoid driving"},
+        {icon:"💧", name:"Valerian Drops", meta:"In stock nearby", price:"€9.20", type:"supplement", active:"Valerian Root Extract", rx:false},
+        {icon:"🍬", name:"Sleep Gummies with L-Theanine", meta:"In stock · pickup today", price:"€10.49", type:"supplement", active:"L-Theanine 200mg", rx:false},
+        {icon:"💊", name:"Diphenhydramine Sleep Aid", meta:"Ships today by 8pm", price:"€7.20", type:"medicine", active:"Diphenhydramine 50mg", rx:false, flag:"May cause drowsiness — avoid driving"},
+        {icon:"🌙", name:"Fast-Dissolve Melatonin Strips", meta:"In stock nearby", price:"€9.49", type:"medicine", active:"Melatonin 3mg", rx:false},
+      ]},
+      { title:"Natural & supplement options", sort:"Sorted by: customer rating & popularity", items:[
+        {icon:"🌿", name:"Magnesium Glycinate 400mg", meta:"4.7★ (2.1k reviews)", price:"€14.50", type:"supplement", active:"Magnesium Glycinate 400mg", rx:false},
+        {icon:"🍵", name:"Chamomile Sleep Tea", meta:"4.6★ (890 reviews)", price:"€5.30", type:"supplement", active:"Chamomile Extract", rx:false},
+        {icon:"🌱", name:"Valerian Root Capsules", meta:"4.4★ (610 reviews)", price:"€11.90", type:"supplement", active:"Valerian Root 500mg", rx:false},
+        {icon:"🌸", name:"Lavender Sleep Spray", meta:"4.5★ (430 reviews)", price:"€8.90", type:"supplement", active:"Lavender Oil", rx:false},
+        {icon:"🍯", name:"L-Theanine Capsules", meta:"4.6★ (350 reviews)", price:"€13.20", type:"supplement", active:"L-Theanine 200mg", rx:false},
+        {icon:"🌰", name:"Passionflower Tincture", meta:"4.3★ (210 reviews)", price:"€10.60", type:"supplement", active:"Passionflower Extract", rx:false, flag:"Avoid combining with sedatives"},
+      ]},
+      { title:"Sleep aid devices", sort:"Sorted by: price & reviews — considered purchase", items:[
+        {icon:"🎧", name:"White Noise Machine", meta:"4.5★ · Free returns", price:"€34.00", type:"device"},
+        {icon:"🛏️", name:"Weighted Blanket 7kg", meta:"4.6★ · Free returns", price:"€59.00", type:"device"},
+        {icon:"😴", name:"Contoured Sleep Mask", meta:"4.3★", price:"€12.00", type:"device"},
+        {icon:"🕯️", name:"Aromatherapy Diffuser", meta:"4.5★", price:"€28.00", type:"device"},
+        {icon:"👓", name:"Blue Light Blocking Glasses", meta:"4.4★", price:"€19.00", type:"device"},
+        {icon:"⏰", name:"Sunrise Alarm Clock", meta:"4.6★ · Free returns", price:"€42.00", type:"device"},
+      ]},
+    ],
+    infoCard: { title:"Better sleep habits", body:"Consistent sleep/wake times, less screen time before bed, and a cool, dark room can help — no purchase needed." }
+  },
+  hayfever: {
+    label: "hay fever",
+    keywords: ["hay fever","hayfever","sneez","itchy","allerg","pollen","runny nose","watery"],
+    softFlagPhrases: [],
+    hardFlagPhrases: [],
+    question: "How are your symptoms right now?",
+    chips: [
+      { id:"mild", text:"Mild, comes and goes", tier:"none" },
+      { id:"daily", text:"Daily, affecting sleep or work", tier:"soft" },
+      { id:"eyes", text:"Mostly itchy / watery eyes", tier:"none" },
+    ],
+    softBanner: "Allergy symptoms affecting your sleep or work most days are worth a quick pharmacist check-in — there may be a stronger or better-suited option.",
+    bundle: {
+      title: "Often used together",
+      why: "A tablet treats overall symptoms like sneezing and a runny nose, but doesn't always fully settle itchy or watery eyes — eye drops target that directly if eyes are still bothering you.",
+      items: [
+        {icon:"💊", name:"Cetirizine 10mg Tablets"},
+        {icon:"💧", name:"Antihistamine Eye Drops"},
+      ],
+      bundlePrice: "€11.99",
+    },
+    carousels: [
+      { title:"Fast relief today", sort:"Sorted by: nearby stock & delivery speed today", items:[
+        {icon:"💊", name:"Cetirizine 10mg Tablets", meta:"In stock · pickup today", price:"€5.99", type:"medicine", active:"Cetirizine 10mg", rx:false},
+        {icon:"👃", name:"Steroid Nasal Spray", meta:"Ships today by 8pm", price:"€8.49", type:"medicine", active:"Fluticasone Propionate", rx:false, flag:"Ask a pharmacist if unsure about steroid nasal sprays"},
+        {icon:"👃", name:"Combination Allergy Tablets", meta:"In stock nearby", price:"€6.75", type:"medicine", active:"Cetirizine + Pseudoephedrine", rx:false, flag:"Not suitable during pregnancy"},
+        {icon:"💊", name:"Loratadine 10mg Tablets", meta:"Ships today by 8pm", price:"€5.49", type:"medicine", active:"Loratadine 10mg", rx:false},
+      ]},
+      { title:"Eye & nasal care", sort:"Sorted by: customer rating & popularity", items:[
+        {icon:"💧", name:"Antihistamine Eye Drops", meta:"4.6★ (1.4k reviews)", price:"€7.20", type:"medicine", active:"Ketotifen 0.025%", rx:false},
+        {icon:"🌊", name:"Saline Nasal Rinse", meta:"4.5★ (720 reviews)", price:"€9.90", type:"supplement", active:"Isotonic Saline", rx:false},
+        {icon:"👁️", name:"Preservative-Free Eye Drops", meta:"4.5★ (300 reviews)", price:"€8.40", type:"medicine", active:"Sodium Cromoglicate 2%", rx:false},
+        {icon:"🧻", name:"Allergy-Friendly Tissues", meta:"4.4★ (150 reviews)", price:"€3.10", type:"device"},
+      ]},
+      { title:"Long-term allergy management", sort:"Sorted by: price & reviews — considered purchase", items:[
+        {icon:"🌬️", name:"HEPA Air Purifier", meta:"4.7★ · Free returns", price:"€89.00", type:"device"},
+        {icon:"😷", name:"Pollen-filter Mask 5-pack", meta:"4.3★", price:"€10.00", type:"device"},
+        {icon:"🧺", name:"Allergen-Proof Pillow Covers", meta:"4.5★", price:"€22.00", type:"device"},
+      ]},
+    ],
+    infoCard: { title:"Reducing exposure", body:"Keeping windows shut on high-pollen days and rinsing off after being outside can reduce symptoms." }
+  },
+  headache: {
+    label: "headache",
+    keywords: ["headache","head hurts","head aches","migraine"],
+    softFlagPhrases: ["keeps coming back","every day","most days","for weeks","recurring","again and again"],
+    hardFlagPhrases: ["worst headache of my life","worst headache i've ever had","worst headache i have ever had","came on suddenly","sudden severe headache"],
+    question: "How would you describe it?",
+    chips: [
+      { id:"occasional", text:"Occasional, mild", tier:"none" },
+      { id:"frequent", text:"Frequent or recurring", tier:"soft" },
+      { id:"severe", text:"Sudden, severe — worst headache of my life", tier:"hard" },
+    ],
+    softBanner: "Frequent, recurring headaches are worth discussing with a pharmacist to rule out other causes.",
+    hardStop: {
+      title:"Please see a doctor",
+      body:"A sudden, severe headache — especially confirmed as still severe or the \"worst of your life\" — can occasionally signal something serious. We're not showing product suggestions for this. Please see a doctor as soon as possible, or contact emergency services if it came on suddenly and is severe."
+    },
+    bundle: {
+      title: "Often used together",
+      why: "Ibuprofen treats the pain itself, while electrolytes address a common headache trigger — dehydration. Worth considering if your headaches often follow long periods without enough fluids.",
+      items: [
+        {icon:"💊", name:"Ibuprofen 400mg"},
+        {icon:"💧", name:"Electrolyte Hydration Sachets"},
+      ],
+      bundlePrice: "€10.99",
+    },
+    carousels: [
+      { title:"Fast relief", sort:"Sorted by: nearby stock & delivery speed today", items:[
+        {icon:"💊", name:"Ibuprofen 400mg", meta:"In stock · pickup today", price:"€4.49", type:"medicine", active:"Ibuprofen 400mg", rx:false},
+        {icon:"💊", name:"Paracetamol 500mg", meta:"Ships today by 8pm", price:"€3.20", type:"medicine", active:"Paracetamol 500mg", rx:false},
+        {icon:"💊", name:"Aspirin 500mg", meta:"In stock · pickup today", price:"€3.80", type:"medicine", active:"Acetylsalicylic Acid 500mg", rx:false, flag:"Not suitable under 16 years"},
+        {icon:"💧", name:"Fast-Acting Liquid Gels", meta:"Ships today by 8pm", price:"€5.10", type:"medicine", active:"Ibuprofen 200mg", rx:false},
+        {icon:"💊", name:"Sumatriptan 50mg (Migraine)", meta:"Pharmacist review required", price:"€11.20", type:"medicine", active:"Sumatriptan 50mg", rx:true, flag:"Prescription required — pharmacist consultation first"},
+      ]},
+      { title:"Natural options", sort:"Sorted by: customer rating & popularity", items:[
+        {icon:"🌿", name:"Peppermint Oil Roll-On", meta:"4.4★ (540 reviews)", price:"€6.90", type:"supplement", active:"Peppermint Oil", rx:false},
+        {icon:"💧", name:"Electrolyte Hydration Sachets", meta:"4.5★ (410 reviews)", price:"€8.10", type:"supplement", active:"Electrolyte Blend", rx:false},
+        {icon:"🍫", name:"Magnesium + B2 Complex", meta:"4.5★ (300 reviews)", price:"€12.40", type:"supplement", active:"Magnesium 300mg + Riboflavin", rx:false},
+      ]},
+      { title:"Prevention & devices", sort:"Sorted by: price & reviews — considered purchase", items:[
+        {icon:"🧊", name:"Cooling Headache Wrap", meta:"4.3★", price:"€15.00", type:"device"},
+        {icon:"🕶️", name:"Migraine Relief Glasses", meta:"4.2★", price:"€24.00", type:"device"},
+      ]},
+    ],
+    infoCard: { title:"Common triggers", body:"Dehydration, screen strain, and skipped meals are common everyday triggers worth ruling out first." }
+  }
+};
+
+/* Safety net: universally dangerous phrases that should hard-stop even without
+   a nearby recognized symptom keyword (e.g. "I can't breathe" alone). This is a
+   deliberate exception to the "guided only for conversational phrasing" rule —
+   a safety override takes priority over architectural purity. */
+const GLOBAL_HARD_FLAGS = [
+  "chest pain","can't breathe","cant breathe","difficulty breathing",
+  "severe bleeding","won't stop bleeding","wont stop bleeding",
+  "suicidal","thoughts of harming","blue lips","fainted","lost consciousness","unconscious",
+];
+const GENERIC_HARDSTOP = { hardStop: {
+  title: "Please see a doctor",
+  body: "What you've described can occasionally signal something serious. We're not showing product suggestions for this. Please see a doctor as soon as possible, or contact emergency services if this is happening right now."
+}};
+
+const genericSERP = [
+  {name:"Paracetamol 500mg", price:"€3.20"},
+  {name:"Vitamin D3 Drops", price:"€9.90"},
+  {name:"Multivitamin Complex", price:"€12.50"},
+  {name:"Hand Sanitiser Gel", price:"€2.80"},
+  {name:"Digital Thermometer", price:"€11.00"},
+  {name:"Plasters Assorted 40pk", price:"€3.50"},
+  {name:"Ibuprofen 400mg", price:"€4.49"},
+  {name:"Headache Relief Tablets", price:"€3.90"},
+  {name:"Antihistamine Nasal Spray", price:"€8.49"},
+  {name:"Melatonin Gummies 5mg", price:"€8.99"},
+  {name:"Sleep Aid Tablets", price:"€6.49"},
+  {name:"Cetirizine 10mg Tablets", price:"€5.99"},
+];
+
+/* Returns up to 4 generic products relevant to what's typed — falls back to popular
+   items if nothing matches, so the dropdown is never empty while typing a keyword query. */
+function keywordSuggestions(qLower){
+  const direct = genericSERP.filter(p => p.name.toLowerCase().includes(qLower));
+  if(direct.length) return direct.slice(0, 4);
+  const byWord = genericSERP.filter(p => p.name.toLowerCase().split(' ').some(w => w.startsWith(qLower)));
+  if(byWord.length) return byWord.slice(0, 4);
+  return genericSERP.slice(0, 3);
+}
+
+/* ---------- Intent classification (simulated) ----------
+   Guided discovery only ever triggers for CONVERSATIONAL queries — a natural-language
+   statement of a problem ("I can't sleep"). A bare keyword that happens to match a
+   symptom word ("sleep", "headache tablets") is treated as an ordinary product/category
+   search and never routed into the guided flow — see requirement: guided mode is gated
+   on phrasing, not vocabulary. */
+const CONV_PATTERNS = [
+  /\bi can'?t\b/i, /\bi cant\b/i, /\bi can not\b/i,
+  /\bi have\b/i, /\bi'?ve got\b/i, /\bi keep\b/i,
+  /\bmy \w+ (hurts?|aches?|is)\b/i,
+  /\btrouble \w+ing\b/i,
+  /\bcan'?t stop\b/i, /\bwon'?t stop\b/i,
+  /\bworst .* of my life\b/i,
+  /\bfeel(s|ing)? like\b/i,
+];
+
+function isConversational(q){
+  return CONV_PATTERNS.some(rx => rx.test(q));
+}
+
+/* Lead-in phrases for PREFIX matching while the user is still typing — the full-sentence
+   regexes above only match once a complete word/phrase is typed (e.g. "can't" needs all
+   5 letters). This lets the typeahead recognize conversational intent as early as the
+   3rd keystroke, by checking both "what's typed so far is a prefix of a known lead-in"
+   and "what's typed has already grown past a known lead-in". */
+const LEADIN_PHRASES = [
+  "i can't","i cant","i can not","i have","i've got","ive got","i keep",
+  "trouble","can't stop","cant stop","won't stop","wont stop",
+  "feel like","feeling like","my",
+];
+
+function isConversationalPrefix(q){
+  const t = q.toLowerCase();
+  return LEADIN_PHRASES.some(p => p.startsWith(t) || t.startsWith(p));
+}
+
+function containsKeyword(textLower, list){
+  // Plain substring match — several keywords are deliberate fragments (e.g. "sneez" is
+  // meant to catch "sneezing", "sneezes", etc.), so word-boundary matching would miss
+  // them. This is what caused some conversational phrases to fall through to the SERP.
+  return list.some(kw => textLower.includes(kw));
+}
+
+function matchSymptomPath(q){
+  const textLower = q.toLowerCase();
+  for(const key in SYMPTOMS){
+    if(containsKeyword(textLower, SYMPTOMS[key].keywords)) return key;
+  }
+  return null;
+}
+
+function classifyQuery(raw){
+  const q = raw.trim();
+  if(!q) return {tier:"empty"};
+  const globalHit = GLOBAL_HARD_FLAGS.find(p => q.toLowerCase().includes(p));
+  if(globalHit) return {tier:"guided", key:null, auto:"hard", phrase:globalHit, generic:true};
+  if(!isConversational(q)) return {tier:"keyword"};
+  const key = matchSymptomPath(q);
+  if(!key) return {tier:"conversational_unmatched"};
+  const s = SYMPTOMS[key];
+  const textLower = q.toLowerCase();
+  const hardHit = s.hardFlagPhrases.find(p => textLower.includes(p));
+  if(hardHit) return {tier:"guided", key, auto:"hard", phrase:hardHit};
+  const softHit = s.softFlagPhrases.find(p => textLower.includes(p));
+  if(softHit) return {tier:"guided", key, auto:"soft", phrase:softHit};
+  return {tier:"guided", key, auto:null};
+}
+
+/* ---------- Rendering ---------- */
+const main = document.getElementById('main');
+const input = document.getElementById('searchInput');
+const suggestBox = document.getElementById('suggestBox');
+const pageFooter = document.getElementById('pageFooter');
+const gtSwitch = document.getElementById('gtSwitch');
+const gtLabel = document.getElementById('gtLabel');
+
+/* Mandatory HWG (Heilmittelwerbegesetz) disclosure for medicine advertising in Germany —
+   a real legal requirement for this market, not just demo flavor. Shown whenever the
+   result set includes at least one actual medicine/supplement (device-only result sets
+   don't need it). */
+function legalDisclaimer(items){
+  const hasMedicine = items.some(p => p.type === 'medicine' || p.type === 'supplement');
+  if(!hasMedicine) return '';
+  return `<div class="legal-disclaimer"><b>Zu Risiken und Nebenwirkungen lesen Sie die Packungsbeilage und fragen Sie Ihren Arzt oder Apotheker.</b><br>Mandatory medicine-advertising disclosure (HWG, Germany): read the package leaflet for risks and side effects, and ask your doctor or pharmacist.</div>`;
+}
+
+function setFooterHint(hints){
+  if(!hints){ pageFooter.innerHTML = ''; return; }
+  const arr = Array.isArray(hints) ? hints : [hints];
+  pageFooter.innerHTML = `<div class="footer-hint-title">🛈 <b>Demo hints</b></div><ul class="footer-hint-list">${arr.map(h => `<li>${h}</li>`).join('')}</ul>`;
+}
+
+/* ---------- Guided Discovery toggle ----------
+   When off, every query — however conversational — is forced through the standard
+   (hybrid) search results, exactly like a plain keyword query. This gives the user an
+   explicit opt-out into "just give me hybrid search results", independent of phrasing. */
+let guidedEnabled = true;
+
+document.getElementById('guidedToggle').addEventListener('click', () => {
+  guidedEnabled = !guidedEnabled;
+  gtSwitch.classList.toggle('on', guidedEnabled);
+  gtLabel.textContent = 'Guided Discovery: ' + (guidedEnabled ? 'On' : 'Off');
+  suggestBox.style.display = 'none';
+});
+
+function renderLanding(){
+  main.innerHTML = `
+    <div class="landing">
+      <h1>What are you looking for today?</h1>
+      <p>Search a product, a brand — or just describe how you're feeling.</p>
+      <div class="try-chips" id="tryChips"></div>
+    </div>`;
+  const chips = [
+    { label: 'Try: "I can\'t sleep at night anymore"', demo: 'c1' },
+    { label: 'Try: "melatonin"', demo: 'k2' },
+  ];
+  const wrap = document.getElementById('tryChips');
+  chips.forEach(c => {
+    const el = document.createElement('div');
+    el.className = 'try-chip';
+    el.textContent = c.label;
+    el.addEventListener('click', () => runDemo(c.demo));
+    wrap.appendChild(el);
+  });
+  setFooterHint([
+    'Type a conversational sentence (e.g. "I can\'t sleep at night anymore") — the ✨ badge in the search bar and the typeahead suggestion recognize this from the <b>3rd keystroke</b>.',
+    'Plain keyword searches (e.g. "melatonin", "headache tablets") always get the standard results grid, even when they contain a symptom word — guided mode is gated on phrasing, not vocabulary.',
+    'Use the <b>Guided Discovery</b> switch (top right) to turn this off entirely and always get plain hybrid search results.',
+    'The black bar at the bottom has one-click shortcuts for 5 conversational and 5 keyword-only example queries.',
+  ]);
+}
+
+/* The flat SERP still needs to be a real "hybrid search results" grid — relevant to
+   whatever was typed — not a static, unrelated product dump. It reuses the same
+   per-symptom catalogs as the guided carousels (so "sleep" and guided "I can't sleep"
+   surface the same underlying products), just flattened and without the guided
+   UI (no carousels grouping, no clarify step, no escalation). This is what makes
+   turning Guided Discovery off — or a plain keyword query like "headache tablets" —
+   still land somewhere useful instead of an unrelated generic grid. */
+function relevantCatalog(query){
+  const qLower = query.trim().toLowerCase();
+  if(!qLower) return genericSERP;
+  const key = matchSymptomPath(qLower);
+  if(key){
+    const flat = [];
+    SYMPTOMS[key].carousels.forEach(c => c.items.forEach(p => flat.push(p)));
+    return flat;
+  }
+  const words = qLower.split(/\s+/).filter(w => w.length > 2);
+  const matched = genericSERP.filter(p => {
+    const nameLower = p.name.toLowerCase();
+    return words.some(w => nameLower.includes(w));
+  });
+  return matched.length ? matched : genericSERP;
+}
+
+function renderSERP(query, classificationTier){
+  const catalog = relevantCatalog(query);
+  main.innerHTML = `
+    <div class="query-context"><span class="qtext">Results for <b>"${query}"</b></span></div>
+    <div class="serp-grid" id="serpGrid"></div>
+    ${legalDisclaimer(catalog)}
+  `;
+  const symptomKey = matchSymptomPath(query.trim().toLowerCase());
+  fillSERP(query);
+
+  const why = !guidedEnabled
+    ? (symptomKey
+        ? `Guided Discovery is toggled OFF, so this symptom-relevant query shows <b>${symptomKey}</b> products as a flat results list — same underlying catalog as the guided carousels, just without the clarifying question, grouping, or escalation logic.`
+        : 'Guided Discovery is toggled OFF, so every query — conversational or not — goes straight to standard hybrid search results.')
+    : classificationTier === 'keyword' && symptomKey
+      ? `Plain keyword query, but it still contains a recognized symptom word — so the flat SERP shows <b>${symptomKey}</b>-relevant products (lexical relevance), even though guided mode doesn't trigger for non-conversational phrasing.`
+      : classificationTier === 'keyword'
+        ? 'classified as a plain keyword query — no conversational phrasing and no recognized symptom word, so this is a plain relevance-matched grid.'
+        : classificationTier === 'conversational_unmatched'
+          ? 'phrasing was conversational, but matched no known symptom path (only sleep, hay fever, and headache are wired up), so it fell back to the standard grid.'
+          : 'standard grid.';
+  setFooterHint([
+    `Standard (hybrid) SERP — ${why}`,
+    'This is a flat, ungrouped results list — no carousels, no bundle, no escalation logic applies here, even when the products shown are the same ones the guided experience would use.',
+  ]);
+}
+
+function fillSERP(query){
+  const grid = document.getElementById('serpGrid');
+  grid.innerHTML = relevantCatalog(query).map(p => `
+    <div class="serp-card">
+      <div class="ph">${p.icon || 'image'}</div>
+      ${p.type ? `<div class="badges">
+        ${p.type === 'device' ? '<span class="badge-device">Device</span>' : `<span class="badge-${p.rx ? 'rx' : 'otc'}">${p.rx ? 'Rx' : 'OTC'}</span>`}
+        ${p.flag ? `<span class="badge-flag" data-tip="${p.flag}" title="${p.flag}">⚠️</span>` : ''}
+      </div>` : ''}
+      <div class="name">${p.name}</div>
+      ${p.active ? `<div class="active-ingredient">Active: ${p.active}</div>` : ''}
+      <div class="price">${p.price}</div>
+    </div>
+  `).join('');
+}
+
+/* ---------- Layered severity follow-ups ----------
+   Low severity → straight to results (unchanged).
+   Mid severity → up to 2 more targeted questions (never more — see MID_FOLLOWUPS),
+     each with a "Not sure" option that immediately ends the questioning and flags the
+     user toward a pharmacist rather than pushing them to guess. Confident answers all
+     the way through still land on the same "soft" results + pinned banner outcome —
+     the questions sharpen the picture, they don't change the destination.
+   Severe → exactly one confirmation question. If still confirmed severe, escalate to
+     doctor-advice (hard-stop). If the user walks it back, downgrade to the "soft"
+     outcome instead of forcing a full-stop for something that turned out milder. */
+const MID_FOLLOWUPS = [
+  { text: "How long has this been going on?", options: [
+      { text: "A few days" },
+      { text: "More than 2 weeks" },
+    ] },
+  { text: "Are you currently taking anything else for this?", options: [
+      { text: "No, nothing else" },
+      { text: "Yes, something else", flag: "concurrentMed" },
+    ] },
+];
+
+function startMidFollowUp(key, query, chipId, autoPhrase, stepIndex, unsure, concurrentMed){
+  if(stepIndex >= MID_FOLLOWUPS.length){
+    let bannerOverride = null;
+    let suppressBundle = false;
+    if(concurrentMed){
+      // Already taking something else for this is a real interaction-risk signal —
+      // recommending a bundle purchase on top of that would be exactly the kind of
+      // upsell that shouldn't happen without a pharmacist/doctor reviewing the combo.
+      bannerOverride = "You mentioned you're already taking something else for this — that combination is worth checking with a doctor or pharmacist before adding anything new.";
+      suppressBundle = true;
+    } else if(unsure){
+      bannerOverride = "You mentioned you're not sure — that's exactly the situation a quick pharmacist check-in is for, rather than guessing.";
+    }
+    showResults(key, chipId, query, autoPhrase, bannerOverride, null, suppressBundle);
+    return;
+  }
+  const q = MID_FOLLOWUPS[stepIndex];
+  main.innerHTML = `
+    <div class="clarify-card">
+      <div class="qlabel">✨ Guided — follow-up ${stepIndex + 1} of ${MID_FOLLOWUPS.length}, for "${query}" —</div>
+      <h2>${q.text}</h2>
+      <div class="chip-options" id="chipOptions"></div>
+    </div>
+  `;
+  const wrap = document.getElementById('chipOptions');
+  q.options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'chip-opt';
+    btn.textContent = opt.text;
+    btn.addEventListener('click', () => startMidFollowUp(key, query, chipId, autoPhrase, stepIndex + 1, unsure, concurrentMed || opt.flag === 'concurrentMed'));
+    wrap.appendChild(btn);
+  });
+  const unsureBtn = document.createElement('button');
+  unsureBtn.className = 'chip-opt skip';
+  unsureBtn.textContent = "Not sure → flag this for a pharmacist";
+  unsureBtn.addEventListener('click', () => startMidFollowUp(key, query, chipId, autoPhrase, MID_FOLLOWUPS.length, true, concurrentMed));
+  wrap.appendChild(unsureBtn);
+
+  setFooterHint([
+    `Mid-severity follow-up ${stepIndex + 1} of ${MID_FOLLOWUPS.length} (hard cap — never more than 2, regardless of answers).`,
+    '"Not sure" short-circuits any remaining questions and goes straight to results with a stronger pharmacist nudge — uncertainty is treated as its own signal, not something to push past.',
+    'Answering "Yes, something else" on the medication question suppresses the AOV bundle block entirely and swaps in a doctor/pharmacist-review banner — concurrent medication is an interaction-risk signal, not just a mild nudge.',
+    'A confident, no-conflict answer still lands on the same "soft" outcome (results + pinned banner) — these questions sharpen context, they don\'t change the destination.',
+  ]);
+}
+
+function startSevereConfirm(key, query, chipId, autoPhrase){
+  const s = SYMPTOMS[key];
+  main.innerHTML = `
+    <div class="clarify-card">
+      <div class="qlabel">✨ Guided — one more check, for "${query}" —</div>
+      <h2>Just to confirm — is this still severe right now?</h2>
+      <div class="chip-options" id="chipOptions"></div>
+    </div>
+  `;
+  const wrap = document.getElementById('chipOptions');
+  const yesBtn = document.createElement('button');
+  yesBtn.className = 'chip-opt';
+  yesBtn.textContent = 'Yes, still severe (or worse)';
+  yesBtn.addEventListener('click', () => renderHardStop(s, query, chipId ? s.chips.find(c => c.id === chipId).text : autoPhrase));
+  wrap.appendChild(yesBtn);
+  const noBtn = document.createElement('button');
+  noBtn.className = 'chip-opt';
+  noBtn.textContent = "No, it's easing off";
+  noBtn.addEventListener('click', () => showResults(key, chipId, query, autoPhrase, "Glad it's easing off — still worth a quick pharmacist check-in given how it started.", "soft"));
+  wrap.appendChild(noBtn);
+
+  setFooterHint([
+    'Severe-tier confirmation — exactly one question, never more, since the point is to confirm what the user already told us, not to interrogate them.',
+    'Confirmed severe → doctor-advice hard-stop (no products). Walked back → downgraded to the "soft" outcome (results + pharmacist banner) instead of forcing a full-stop for something that turned out milder.',
+  ]);
+}
+
+function startClarify(key, query){
+  const s = SYMPTOMS[key];
+  main.innerHTML = `
+    <div class="clarify-card">
+      <div class="qlabel">✨ Guided — for "${query}" —</div>
+      <h2>${s.question}</h2>
+      <div class="chip-options" id="chipOptions"></div>
+    </div>
+  `;
+  const wrap = document.getElementById('chipOptions');
+  s.chips.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'chip-opt';
+    btn.textContent = c.text;
+    btn.addEventListener('click', () => {
+      if(c.tier === 'soft'){
+        startMidFollowUp(key, query, c.id, null, 0, false);
+      } else if(c.tier === 'hard'){
+        startSevereConfirm(key, query, c.id, null);
+      } else {
+        showResults(key, c.id, query, null);
+      }
+    });
+    wrap.appendChild(btn);
+  });
+  const skipBtn = document.createElement('button');
+  skipBtn.className = 'chip-opt skip';
+  skipBtn.textContent = '→ Just show me every option (skip this question)';
+  skipBtn.addEventListener('click', () => showResults(key, null, query, null));
+  wrap.appendChild(skipBtn);
+
+  setFooterHint([
+    `Guided path matched: <b>${key}</b>, from a keyword found inside the conversational sentence.`,
+    'No inline severity phrase (e.g. "every night", "worst of my life") was found in the query, so we ask exactly one chip-based question instead of assuming.',
+    'Low severity → straight to results. Mid severity → up to 2 more targeted questions. Severe → one confirmation question before any doctor-advice escalation.',
+    'The bottom option never leads to a pharmacist message — it always shows the full product carousels immediately, with no banner. The question is an aid, never a gate.',
+  ]);
+}
+
+function showResults(key, chipId, query, autoPhrase, bannerOverride, forceTier, suppressBundle){
+  const s = SYMPTOMS[key];
+  const chip = s.chips.find(c => c.id === chipId);
+  const tier = forceTier || (chip ? chip.tier : (autoPhrase ? "soft" : "none"));
+
+  if(tier === "hard"){
+    renderHardStop(s, query, chip ? chip.text : autoPhrase);
+    return;
+  }
+
+  let bannerHtml = "";
+  if(tier === "soft"){
+    bannerHtml = `
+      <div class="soft-banner">
+        <div class="icon">🩺</div>
+        <div class="txt">
+          <b>Worth a quick check-in</b>
+          ${bannerOverride || s.softBanner}
+          <div style="margin-top:6px;"><a class="cta" id="pharmLink">Speak to a pharmacist →</a></div>
+        </div>
+      </div>`;
+  }
+
+  const contextLine = chip
+    ? `Because you said: <b>${chip.text}</b>`
+    : (autoPhrase
+        ? `Because you mentioned: <b>"${autoPhrase}"</b>`
+        : `Here's everything we've got for <b>"${query}"</b> — no questions needed`);
+
+  const bundleHtml = (s.bundle && !suppressBundle) ? `
+    <div class="bundle-block">
+      <div class="bundle-badge">🔗 Often paired for this — not a paid placement</div>
+      <div class="bundle-title">${s.bundle.title}</div>
+      <div class="bundle-why">${s.bundle.why}</div>
+      <div class="bundle-items">
+        ${s.bundle.items.map((it, i) => (i > 0 ? '<div class="bundle-plus">+</div>' : '') + `
+          <div class="bundle-item">
+            <div class="ph">${it.icon}</div>
+            <div class="bname">${it.name}</div>
+          </div>
+        `).join('')}
+      </div>
+      <div class="bundle-footer">
+        <div class="bundle-price">Together: <b>${s.bundle.bundlePrice}</b></div>
+        <button class="bundle-cta" id="bundleCta">Add both to cart</button>
+      </div>
+    </div>` : '';
+
+  main.innerHTML = `
+    <div class="query-context">
+      <span class="qtext">✨ ${contextLine}</span>
+      <button class="reset-btn" id="startOverBtn">Start over</button>
+    </div>
+    <div class="disclaimer-line">🛈 General suggestions based on common symptoms — not a diagnosis.</div>
+    ${bannerHtml}
+    ${bundleHtml}
+    <div id="carousels"></div>
+  `;
+  document.getElementById('startOverBtn').addEventListener('click', reset);
+  const pharmLink = document.getElementById('pharmLink');
+  if(pharmLink) pharmLink.addEventListener('click', () => alert('Prototype: opens pharmacist chat.'));
+  const bundleCta = document.getElementById('bundleCta');
+  if(bundleCta) bundleCta.addEventListener('click', () => alert('Prototype: added bundle to cart.'));
+
+  const cwrap = document.getElementById('carousels');
+  cwrap.innerHTML = s.carousels.map(c => `
+    <div class="carousel-block">
+      <div class="carousel-head">
+        <div class="ctitle">${c.title}</div>
+        <div class="csort">${c.sort}${c.items.length > 3 ? ' · scroll for more →' : ''}</div>
+      </div>
+      <div class="carousel-wrap">
+        <div class="carousel-scroll">
+          ${c.items.map(p => `
+            <div class="pcard">
+              <div class="ph">${p.icon}</div>
+              <div class="badges">
+                ${p.type === 'device'
+                  ? '<span class="badge-device">Device</span>'
+                  : `<span class="badge-${p.rx ? 'rx' : 'otc'}">${p.rx ? 'Rx' : 'OTC'}</span>`}
+                ${p.flag ? `<span class="badge-flag" data-tip="${p.flag}" title="${p.flag}">⚠️</span>` : ''}
+              </div>
+              <div class="name">${p.name}</div>
+              ${p.active ? `<div class="active-ingredient">Active: ${p.active}</div>` : ''}
+              <div class="meta">${p.meta}</div>
+              <div class="row">
+                <div class="price">${p.price}</div>
+                <button class="atc" onclick="event.stopPropagation(); alert('Prototype: added to cart.')">+</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `).join('') + `
+    <div class="carousel-block">
+      <div class="carousel-scroll">
+        <div class="info-pcard"><b>${s.infoCard.title}</b>${s.infoCard.body}</div>
+      </div>
+    </div>
+  ` + legalDisclaimer(s.carousels.flatMap(c => c.items));
+
+  setFooterHint([
+    `Tier shown: <b>${tier}</b>${chip ? ` (from chip: "${chip.text}")` : (autoPhrase ? ` (auto-detected from: "${autoPhrase}")` : '')}.`,
+    'Every carousel is ranked by a different signal (see the label under each title: urgency/stock, popularity/rating, or price/considered-purchase) — not one relevance score reused everywhere.',
+    'Carousels scroll horizontally — drag, trackpad-swipe, or shift+scroll. The fade on the right edge and the "scroll for more →" label are the visual cue.',
+    suppressBundle
+      ? 'The "often paired" recommendation is deliberately suppressed here — surfacing it to someone who flagged concurrent medication would be exactly the wrong instinct, trust-wise.'
+      : 'The "often paired" block leads with *why* the two items are commonly used together (a real need — one handles the immediate issue, the other a related gap) — not a discount. Price is shown plainly, with no strikethrough "was" price and no "Save €X" framing, since that pushes toward a deal decision rather than a needs-based one.',
+    tier === 'soft' ? 'Because this is a "soft" tier, the pharmacist banner is pinned above the results — but the rest of the page still shows in full (minus the "often paired" block, if concurrent medication was flagged).' : 'No escalation signal here, so this is the default experience.',
+    'Tiles carry what\'s needed for an informed add-to-cart decision — OTC/Rx badge, active ingredient/strength, a ⚠️ hover flag for suitability warnings — but the add-to-cart control itself is a quiet outline icon, not a bold filled CTA. Trust-first design shouldn\'t make the buy button the loudest thing on the tile.',
+    'The small print at the bottom is the mandatory HWG (Heilmittelwerbegesetz) medicine-advertising disclosure for the German market — required whenever real medicines are shown, not just decorative legal text.',
+  ]);
+}
+
+function renderHardStop(s, query, triggerPhrase){
+  main.innerHTML = `
+    <div class="query-context">
+      <span class="qtext">For "${query}"</span>
+      <button class="reset-btn" id="startOverBtn2">Start over</button>
+    </div>
+    <div class="hardstop">
+      <div class="icon">⚠️</div>
+      <h2>${s.hardStop.title}</h2>
+      ${triggerPhrase ? `<p style="font-size:12.5px;color:var(--red-dark);font-weight:600;margin-bottom:4px;">You mentioned: "${triggerPhrase}" — a recognized warning sign.</p>` : ''}
+      <p>${s.hardStop.body}</p>
+      <div class="actions">
+        <button class="call-btn" id="callPharmBtn">💬 Speak to a pharmacist now</button>
+        <button class="find-link" id="findCareBtn">Find emergency care near me</button>
+      </div>
+    </div>
+  `;
+  document.getElementById('startOverBtn2').addEventListener('click', reset);
+  document.getElementById('callPharmBtn').addEventListener('click', () => alert('Prototype: opens pharmacist chat / call.'));
+  document.getElementById('findCareBtn').addEventListener('click', () => alert('Prototype: opens nearest emergency care finder.'));
+
+  setFooterHint([
+    'Hard-stop escalation — triggered by a recognized red-flag phrase inside the query itself (quoted above), not by the topic "headache" in general.',
+    'Compare: C4 ("my head hurts so bad...") is a normal headache path; K1 ("headache tablets") never even reaches guided mode. Only the specific red-flag phrasing lands here.',
+    'No products, no bundle, no carousels are shown by design — "no results" is treated as a legitimate, trustworthy outcome in a pharmacy context.',
+    '"Speak to a pharmacist" and "Find emergency care" are the only two actions offered.',
+  ]);
+}
+
+function reset(){
+  input.value = "";
+  suggestBox.style.display = "none";
+  renderLanding();
+}
+
+/* ---------- Search input + typeahead ---------- */
+let currentSuggestions = [];
+let activeSuggestionIndex = -1;
+
+function setActiveSuggestion(idx){
+  activeSuggestionIndex = idx;
+  Array.from(suggestBox.children).forEach((el, i) => el.classList.toggle('active', i === idx));
+}
+
+function renderSuggestions(items){
+  currentSuggestions = items;
+  activeSuggestionIndex = -1;
+  suggestBox.innerHTML = '';
+  if(!items.length){ suggestBox.style.display = 'none'; return; }
+  items.forEach((it, idx) => {
+    const div = document.createElement('div');
+    div.className = 'suggest-item' + (it.guided ? ' need' : '');
+    div.innerHTML = `<div class="suggest-icon">${it.icon}</div><div class="stxt">${it.html}</div>` + (it.guided ? '<div class="stag">GUIDED</div>' : '');
+    div.addEventListener('mouseenter', () => setActiveSuggestion(idx));
+    div.addEventListener('click', () => submitQuery(it.query));
+    suggestBox.appendChild(div);
+  });
+  suggestBox.style.display = 'block';
+}
+
+input.addEventListener('input', () => {
+  const raw = input.value;
+  // Gate on raw keystroke count (not trimmed length) so recognition kicks in on the
+  // 3rd character typed, matching leading spaces/partial words as intended.
+  if(raw.length < 3){ suggestBox.style.display = "none"; return; }
+  const q = raw.trim();
+
+  const items = [];
+  // Conversational check combines the full-sentence patterns (for completed phrases)
+  // with the prefix check (for partial phrases still being typed) — together these
+  // recognize intent as early as the 3rd keystroke.
+  const conversational = guidedEnabled && (isConversational(q) || isConversationalPrefix(q));
+
+  if(conversational){
+    // Guided suggestions ONLY surface for conversational phrasing — a bare keyword
+    // match never gets a "GUIDED" suggestion here (see requirement 4).
+    const key = matchSymptomPath(q);
+    if(key){
+      const s = SYMPTOMS[key];
+      items.push({ icon:'✨', guided:true, query: raw, html:`Get guided help for <strong>${s.label}</strong>` });
+    } else {
+      items.push({ icon:'✨', guided:true, query: raw, html:`Tell us more — <strong>get guided help</strong>` });
+    }
+    // Still show a couple of relevant plain-product completions underneath, so the
+    // guided suggestion doesn't crowd out ordinary autocomplete while typing.
+    keywordSuggestions(q.toLowerCase()).slice(0, 2).forEach(p => {
+      items.push({ icon:'🔍', guided:false, query: p.name, html: p.name });
+    });
+  } else {
+    // Plain keyword-style typing (or Guided Discovery toggled off): ordinary product
+    // completions, filtered to what's actually been typed, never tagged GUIDED.
+    keywordSuggestions(q.toLowerCase()).forEach(p => {
+      items.push({ icon:'🔍', guided:false, query: p.name, html: p.name });
+    });
+  }
+  renderSuggestions(items);
+});
+
+input.addEventListener('keydown', (e) => {
+  const suggestionsVisible = suggestBox.style.display === 'block' && currentSuggestions.length;
+
+  if(suggestionsVisible && e.key === 'ArrowDown'){
+    e.preventDefault();
+    setActiveSuggestion((activeSuggestionIndex + 1) % currentSuggestions.length);
+    return;
+  }
+  if(suggestionsVisible && e.key === 'ArrowUp'){
+    e.preventDefault();
+    setActiveSuggestion((activeSuggestionIndex - 1 + currentSuggestions.length) % currentSuggestions.length);
+    return;
+  }
+  if(e.key === 'Enter'){
+    // Enter works two ways: (1) a suggestion is already highlighted (via arrow keys)
+    // — submit that suggestion's text; (2) no highlight — submit the raw typed text,
+    // which for a conversational query already carries the same classification either way.
+    if(suggestionsVisible && activeSuggestionIndex >= 0){
+      submitQuery(currentSuggestions[activeSuggestionIndex].query);
+    } else {
+      submitQuery(input.value);
+    }
+  }
+});
+
+document.addEventListener('click', (e) => {
+  if(!e.target.closest('.searchwrap')) suggestBox.style.display = "none";
+});
+
+function submitQuery(query){
+  input.value = query;
+  suggestBox.style.display = "none";
+  // The global safety net (chest pain, can't breathe, etc.) must fire even when Guided
+  // Discovery is toggled off — that switch controls symptom-guidance UX, not emergency
+  // detection. classifyQuery always runs; only non-generic guided results get suppressed.
+  const classified = classifyQuery(query);
+  const c = (classified.generic || guidedEnabled) ? classified : {tier:"keyword"};
+  if(c.tier === "guided"){
+    if(c.generic){
+      renderHardStop(GENERIC_HARDSTOP, query, c.phrase);
+    } else if(c.auto === "hard"){
+      startSevereConfirm(c.key, query, null, c.phrase);
+    } else if(c.auto === "soft"){
+      startMidFollowUp(c.key, query, null, c.phrase, 0, false);
+    } else {
+      startClarify(c.key, query);
+    }
+  } else {
+    // "keyword", "conversational_unmatched", or "empty" all land on the standard SERP —
+    // guided mode never fires outside genuine conversational + known-symptom matches.
+    renderSERP(query || "your search", c.tier);
+  }
+}
+
+/* ---------- Demo shortcuts: 5 conversational + 5 keyword-only ---------- */
+const DEMOS = {
+  c1: "I can't sleep at night anymore",
+  c2: "I keep waking up every night and can't fall back asleep",
+  c3: "My eyes are itchy and I can't stop sneezing",
+  c4: "My head hurts so bad I can't focus on anything",
+  c5: "I have the worst headache of my life and it came on suddenly",
+  k1: "headache tablets",
+  k2: "melatonin",
+  k3: "antihistamine nasal spray",
+  k4: "ibuprofen 400mg",
+  k5: "sleep",
+};
+
+function runDemo(scenario){
+  suggestBox.style.display = "none";
+  submitQuery(DEMOS[scenario]);
+}
+
+/* ---------- Animated placeholder ----------
+   Rotates example queries (mixing conversational and keyword-style) through the search
+   bar's placeholder as a typewriter, so the user learns what kinds of things they can
+   search without having to read the static tip text below. Pauses whenever there's real
+   text in the box, so it never fights with what the user is typing. */
+const PLACEHOLDER_EXAMPLES = [
+  "Search medicines, symptoms, brands…",
+  "Try: \"I can't sleep at night anymore\"",
+  "Try: \"melatonin\"",
+  "Try: \"my head hurts so bad I can't focus\"",
+  "Try: \"antihistamine nasal spray\"",
+  "Try: \"hay fever\"",
+];
+let phIndex = 0, phCharIndex = 0, phDeleting = false;
+
+function tickPlaceholder(){
+  if(input.value.trim() !== ''){
+    setTimeout(tickPlaceholder, 500);
+    return;
+  }
+  const full = PLACEHOLDER_EXAMPLES[phIndex];
+  if(!phDeleting){
+    phCharIndex++;
+    input.placeholder = full.slice(0, phCharIndex);
+    if(phCharIndex === full.length){
+      phDeleting = true;
+      setTimeout(tickPlaceholder, 1500);
+      return;
+    }
+  } else {
+    phCharIndex--;
+    input.placeholder = full.slice(0, phCharIndex);
+    if(phCharIndex === 0){
+      phDeleting = false;
+      phIndex = (phIndex + 1) % PLACEHOLDER_EXAMPLES.length;
+    }
+  }
+  setTimeout(tickPlaceholder, phDeleting ? 28 : 55);
+}
+tickPlaceholder();
+
+/* Tap-friendly tooltip — title="" alone doesn't trigger on tap on most mobile
+   browsers, and these carry safety-relevant info (drug interaction flags). */
+function showTapTip(el, text){
+  document.querySelectorAll('.tip-pop').forEach(n => n.remove());
+  const pop = document.createElement('div');
+  pop.className = 'tip-pop';
+  pop.textContent = text;
+  document.body.appendChild(pop);
+  const r = el.getBoundingClientRect();
+  pop.style.top = Math.max(8, r.bottom + 6) + 'px';
+  pop.style.left = Math.max(8, r.left - 40) + 'px';
+  setTimeout(() => pop.remove(), 3000);
+}
+document.addEventListener('click', (e) => {
+  const tipEl = e.target.closest('[data-tip]');
+  if(tipEl) showTapTip(tipEl, tipEl.getAttribute('data-tip'));
+});
+
+renderLanding();
+</script>
+</body>
+</html>
